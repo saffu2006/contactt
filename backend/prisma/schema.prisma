@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  username     String     @unique
+  email        String     @unique
+  password     String
+  profileImage String?
+  role         Role       @default(USER)
+  createdAt    DateTime   @default(now())
+  contacts     Contact[]
+  bookmarks    Bookmark[]
+  sentMessages Message[]  @relation("SentMessages")
+
+  @@map("users")
+}
+
+model Contact {
+  id         Int        @id @default(autoincrement())
+  userId     Int
+  fullName   String
+  phone      String?
+  email      String?
+  address    String?
+  company    String?
+  notes      String?
+  image      String?
+  isFavorite Boolean    @default(false)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookmarks  Bookmark[]
+  messages   Message[]
+
+  @@map("contacts")
+}
+
+model Bookmark {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  contactId Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contact   Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, contactId])
+  @@map("bookmarks")
+}
+
+model Message {
+  id         Int      @id @default(autoincrement())
+  senderId   Int
+  contactId  Int
+  subject    String
+  body       String
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  sender     User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  contact    Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@map("messages")
+}
+
+enum Role {
+  ADMIN
+  USER
+}
